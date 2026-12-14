@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Salgueiral VTT — Plataforma RPG Casaro World</title>
+  <meta name="description" content="Plataforma web multiplayer em tempo real para RPG de mesa em Salgueiral com sincronização Supabase, permissões Mestre/Jogadores e rolagem de dados pública ou oculta.">
+  <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/styles/main.css">
+</head>
+<body>
+  <div id="login-screen" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <div class="login-card">
+      <div class="login-head">
+        <h1 id="login-title">Vila de Salgueiral — Mesa Virtual</h1>
+        <p>Escolha seu perfil para entrar na sessão sincronizada em tempo real</p>
+      </div>
+      <div class="login-grid">
+        <section class="login-box" aria-label="Acesso dos Jogadores">
+          <h2>🛡️ Jogadores</h2>
+          <p style="margin:0;font-size:.92rem;opacity:.82">Selecione seu nome para entrar (sem senha):</p>
+          <div class="player-btns" id="player-list">
+            <button type="button" data-player="Breno">Breno</button>
+            <button type="button" data-player="Antônio">Antônio</button>
+            <button type="button" data-player="Arthur">Arthur</button>
+            <button type="button" data-player="Kauã">Kauã</button>
+          </div>
+          <p style="margin:auto 0 0;font-size:.85rem;opacity:.75">Cada jogador pode criar e mover apenas o próprio token e vê somente sua visão e rolagens públicas.</p>
+        </section>
+        <section class="login-box" aria-label="Acesso do Mestre">
+          <h2>🎭 Mestre</h2>
+          <p style="margin:0;font-size:.92rem;opacity:.82">Acesso completo ao mapa, tokens, portas, névoa e rolagens ocultas:</p>
+          <form id="gm-form" style="display:flex;flex-direction:column;gap:8px">
+            <input id="gm-pass" type="password" placeholder="Senha do Mestre" autocomplete="current-password" aria-label="Senha do Mestre">
+            <button type="submit" id="gm-login">Entrar como Mestre</button>
+          </form>
+          <div class="login-err" id="login-err" role="alert"></div>
+        </section>
+      </div>
+      <div id="supa-status-box" class="supa-warn" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span id="supa-status-msg">⚠️ Configure a URL e a Anon Key do Supabase (.env ou abaixo) para sincronizar em tempo real.</span>
+          <button type="button" id="supa-toggle">Configurar Supabase</button>
+        </div>
+        <div id="supa-form" class="supa-form" hidden>
+          <input id="cfg-url" type="url" placeholder="https://seu-projeto.supabase.co" aria-label="Supabase Project URL">
+          <input id="cfg-key" type="text" placeholder="eyJ... (Supabase anon public key)" aria-label="Supabase Anon Key">
+          <div class="bar" style="margin:0">
+            <button type="button" id="cfg-save">Salvar conexão</button>
+            <button type="button" id="cfg-clear">Limpar salvo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="create-modal" role="dialog" aria-modal="true" aria-labelledby="ct-title" hidden>
+    <div class="create-card">
+      <h2 id="ct-title">Crie seu token de personagem</h2>
+      <p>Você ainda não possui um token na mesa. Cada jogador pode criar no máximo <strong>1 token</strong> vinculado ao seu perfil.</p>
+      <div class="field"><label for="ct-name">Nome do personagem</label><input id="ct-name" maxlength="28"></div>
+      <div class="bar">
+        <label class="b">Cor <input id="ct-color" type="color" value="#3f7a3a"></label>
+        <label class="b">Foto (opcional)<input id="ct-photo" type="file" accept="image/*" hidden></label>
+        <span id="ct-photo-ok" style="font-size:.85rem;opacity:.8"></span>
+      </div>
+      <div class="bar"><label><input id="ct-dv" type="checkbox"> Possui Visão no Escuro (18 m)</label></div>
+      <div class="bar" style="justify-content:flex-end;margin-top:12px;margin-bottom:0">
+        <button type="button" id="ct-skip">Observar antes</button>
+        <button type="button" id="ct-submit">Criar meu token</button>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="dlg" aria-labelledby="dtx"><p id="dtx"></p><div class="bar"><button id="dsim">Sim</button><button id="dnao">Não</button></div></dialog>
+  <div id="toast" role="status"></div>
+  <canvas id="c" width="1600" height="1100" tabindex="0" aria-label="Mapa de Salgueiral. Arraste seu token para andar ou use as setas. Shift+Clique envia um sinal no mapa."></canvas>
+
+  <div id="hud" hidden>
+    <span id="hud-dot" title="Status da sincronização"></span>
+    <strong id="hud-user"></strong>
+    <span id="hud-online"></span>
+    <button type="button" id="hud-ping-tip" title="Segure Shift e clique no mapa para marcar um ponto para todos">Ping: Shift+Clique</button>
+    <button type="button" id="logout-btn">Sair</button>
+  </div>
+
+  <div id="ui" hidden>
+    <nav id="tb" aria-label="Controles do mapa">
+      <button data-p="pw" aria-expanded="false">Personagens</button>
+      <button data-p="pt" aria-expanded="false" id="tab-pt">Tokens</button>
+      <button data-p="pv" aria-expanded="false">Visão</button>
+      <button data-p="pr" aria-expanded="false">Dados</button>
+      <button data-p="ps" aria-expanded="false">Sons</button>
+      <button data-p="pd" aria-expanded="false">Descrições</button>
+    </nav>
+    <section class="pn" id="pw" hidden>
+      <h2>Personagens (Mestre)</h2>
+      <p>Escolha qual token controlar ou observar. Quem está em outro local aparece mais claro.</p>
+      <div class="bar" id="who"></div>
+    </section>
+    <section class="pn" id="pt" hidden>
+      <h2 id="pt-title">Tokens</h2>
+      <p id="pt-empty" hidden>Você ainda não criou seu token. <button type="button" id="open-create">Criar meu token (0/1)</button></p>
+      <div id="pt-editor">
+        <div class="bar" id="ed">
+          <input id="nm" size="14" aria-label="Nome do token">
+          <label class="b">Trocar foto<input id="ph" type="file" accept="image/*" hidden></label>
+          <label class="b">Cor <input id="cl" type="color"></label>
+          <select id="go" aria-label="Levar o token para"></select>
+          <button id="fix">Resetar posição</button>
+          <button id="add">+ Novo token</button>
+          <button id="del">Excluir</button>
+          <button id="reset">Redefinir tokens</button>
+        </div>
+        <div class="bar" id="gm-token-opts">
+          <label>Dono: <select id="own" aria-label="Perfil dono do token"><option value="">Mestre / NPC</option><option value="Breno">Breno</option><option value="Antônio">Antônio</option><option value="Arthur">Arthur</option><option value="Kauã">Kauã</option></select></label>
+          <button id="vis" aria-pressed="false">Oculto (só Mestre)</button>
+          <button id="dvbtn" aria-pressed="false">Visão no escuro</button>
+        </div>
+        <p id="pt-hint">O menu de locais manda o token selecionado direto para outro lugar.</p>
+        <h3>Vida <span id="cond-title">e condições</span></h3>
+        <div class="bar" id="hpb"><label class="b">Vida <input id="hp" type="number" min="0"></label><label class="b">Máxima <input id="hm" type="number" min="0"></label></div>
+        <div class="bar" id="cds"></div>
+      </div>
+    </section>
+    <section class="pn" id="pv" hidden>
+      <h2>Visão &amp; Mapa</h2>
+      <div class="bar">
+        <button id="torch" aria-pressed="false">Tocha</button>
+        <button id="zoom" aria-pressed="false">Aproximar</button>
+        <button id="far" aria-pressed="false">Ver vila toda</button>
+        <button id="center">Centralizar no token</button>
+        <button id="forget">Esquecer o explorado</button>
+      </div>
+      <div id="gmbox" hidden>
+        <hr class="sep">
+        <h3>Ferramentas do Mestre</h3>
+        <div class="bar">
+          <button id="gm" aria-pressed="false">Modo mestre (ver tudo)</button>
+          <button id="fogen" aria-pressed="true">Névoa de guerra</button>
+        </div>
+        <div class="bar">
+          <label>Cena: <select id="mscene" aria-label="Ir para cena sem mover token"></select></label>
+          <button id="pull">Puxar jogadores para cá</button>
+        </div>
+        <div id="locks" hidden><h3>Portas (clique para trancar ou destrancar)</h3><div class="bar" id="lk"></div></div>
+      </div>
+      <p>Gire a roda do mouse sobre o mapa para aproximar ou afastar. Segure <strong>Shift + Clique</strong> para enviar um sinal visual no mapa.</p>
+    </section>
+    <section class="pn" id="pr" hidden>
+      <h2>Dados</h2>
+      <div class="bar" id="dvis" role="group" aria-label="Visibilidade da rolagem">
+        <button type="button" id="dpub" aria-pressed="true">🌐 Pública (todos veem)</button>
+        <button type="button" id="dsec" aria-pressed="false">🔒 Oculta (só Mestre vê)</button>
+      </div>
+      <div class="bar" id="dd"><button data-d="4">d4</button><button data-d="6">d6</button><button data-d="8">d8</button><button data-d="10">d10</button><button data-d="12">d12</button><button data-d="20">d20</button><button data-d="100">d100</button></div>
+      <div class="bar"><label>Quantidade <input id="dq" type="number" min="1" max="10" value="1"></label><label>Modificador <input id="dm" type="number" min="-30" max="30" value="0"></label></div>
+      <div class="bar"><button id="dadv">Vantagem (2d20)</button><button id="ddis">Desvantagem (2d20)</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 style="margin:6px 0">Histórico sincronizado</h3>
+        <button type="button" id="dclear" style="padding:2px 8px;font-size:.82rem" hidden>Limpar</button>
+      </div>
+      <ol id="dh"></ol>
+    </section>
+    <section class="pn" id="ps" hidden>
+      <h2>Sons</h2>
+      <h3>Música (seu volume local)</h3>
+      <div class="bar" id="mu"><button id="mon" aria-pressed="true">Música</button><select id="mus" aria-label="Trilha"><option value="auto">Automática (por local)</option><option value="prologo">Prólogo</option><option value="combate">Combate com os lobos</option><option value="corvin">Chefe Corvin</option><option value="feliz">Final feliz</option><option value="amargo">Final amargo</option><option value="off">Silêncio</option></select></div>
+      <div id="gmus-wrap" hidden>
+        <h3>Trilha da Mesa (Mestre — toca para todos)</h3>
+        <div class="bar"><select id="gmus" aria-label="Trilha sincronizada da mesa"><option value="">Automática (por local)</option><option value="prologo">Prólogo</option><option value="combate">Combate com os lobos</option><option value="corvin">Chefe Corvin</option><option value="feliz">Final feliz</option><option value="amargo">Final amargo</option><option value="off">Silêncio</option></select></div>
+      </div>
+      <label>Volume <input id="vol" type="range" min="0" max="100" value="45"></label>
+      <h3>Sons do ambiente</h3>
+      <div class="bar"><button id="son" aria-pressed="true">Sons do ambiente</button></div>
+      <label>Efeitos <input id="fxv" type="range" min="0" max="100" value="60"></label>
+      <p>A música e os sons começam no primeiro toque ou tecla, por regra dos navegadores.</p>
+    </section>
+    <section class="pn" id="pd" hidden>
+      <h2>Salgueiral, na noite da Festa das Lanternas</h2>
+      <p id="info" aria-live="polite"></p>
+      <p>Para andar, arraste seu token até o destino (a distância aparece em metros e quadrados) ou use as setas / WASD. Segure <strong>Shift + Clique</strong> para sinalizar um ponto no mapa para todos.</p>
+      <p>Para entrar num lugar, leve o token até o anel dourado da porta. Se a porta estiver trancada pelo Mestre, ninguém passa até que seja destrancada.</p>
+      <p>Dados: na aba Dados, escolha entre rolagem <strong>Pública</strong> (todos veem) ou <strong>Oculta</strong> (apenas o Mestre vê), defina quantidade/modificador e clique no dado.</p>
+    </section>
+  </div>
+
+  <aside id="ini" aria-label="Iniciativa" hidden>
+    <h2>Iniciativa <button id="inm" aria-expanded="true" aria-label="Minimizar iniciativa">–</button></h2>
+    <ol id="inl"></ol>
+    <button id="inx">Próximo turno</button>
+    <button id="inc">Encerrar</button>
+  </aside>
+  <div id="cm" hidden><button id="cmb"></button></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
