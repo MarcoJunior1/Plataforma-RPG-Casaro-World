@@ -132,7 +132,8 @@ if(p.img&&p.img.complete!==false){
   g.strokeStyle=s?'#ffd36b':'rgba(29,19,10,.75)';g.lineWidth=s?2.6:1.8;g.beginPath();g.arc(p.x,p.y,Q,0,TAU);g.stroke();
   g.fillStyle='#f6ead0';g.font="24px 'IM Fell English',Georgia,serif";g.textAlign='center';g.fillText((p.n||'?')[0],p.x,p.y+8);
 }
-g.font="italic 17px 'IM Fell English',Georgia,serif";g.textAlign='center';g.lineWidth=4;g.strokeStyle='rgba(20,14,8,.9)';g.strokeText(p.n,p.x,p.y+Q+20);g.fillStyle='#f6ead0';g.fillText(p.n,p.x,p.y+Q+20);
+const showName=(p===hoverToken)||(drg&&drg.t===p);
+if(showName){g.font="italic 17px 'IM Fell English',Georgia,serif";g.textAlign='center';g.lineWidth=4;g.strokeStyle='rgba(20,14,8,.9)';g.strokeText(p.n,p.x,p.y+Q+20);g.fillStyle='#f6ead0';g.fillText(p.n,p.x,p.y+Q+20)}
 if(p.only&&gm){g.font='14px serif';g.fillText('👁️‍🗨️',p.x+20,p.y-18)}
 if(seeHp(p)&&p.hm>0){const k=Math.min(1,(p.hp??p.hm)/p.hm);g.fillStyle='#1b130b';g.fillRect(p.x-25,p.y-Q-12,50,8);g.fillStyle=k>.5?'#6fae4a':k>.25?'#e8a030':'#d0402c';g.fillRect(p.x-23,p.y-Q-10,46*k,4)}
 if(p.cd&&p.cd.length){g.font='18px serif';g.fillText(p.cd.map(c=>CD[c]).join(''),p.x,p.y-Q-17)}}
@@ -166,14 +167,16 @@ const minZ=()=>Math.max(VW/WW,VH/HH),zoomState=()=>{$('zoom').setAttribute('aria
 function setZoom(z){zm=Math.min(4,Math.max(minZ(),z));far=zm<=minZ()+.02;dirty=true;zoomState()}
 $('far').onclick=()=>setZoom(far?Math.max(1,minZ()):0);
 cv.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?400:1);setZoom((view?view.z:zm)*Math.exp(-d*.0015))},{passive:false});
-const MT=32;let drg=null;
+const MT=32;let drg=null,hoverToken=null;
 const wp=e=>{const k=cv.getBoundingClientRect();return[(e.clientX-k.left)/k.width*VW/view.z+view.ox,(e.clientY-k.top)/k.height*VH/view.z+view.oy]};
+const tokVis=p=>!(p.only&&!isGM()&&(!P[sel]||P[sel].n!==p.only))&&(p===P[sel]||gm||!tableState.fog_enabled||ctxSees(p.x,p.y));
 cv.onpointerdown=e=>{if(e.button>0||!USER.role)return;const[x,y]=wp(e);if(e.shiftKey){sendPing(x,y);return}
 const vis=p=>!(p.only&&!isGM()&&(!P[sel]||P[sel].n!==p.only));
 const i=(sel>=0&&P[sel]&&vis(P[sel])&&canControl(P[sel])&&Math.hypot(P[sel].x-x,P[sel].y-y)<30)?sel:P.findIndex(p=>vis(p)&&canControl(p)&&Math.hypot(p.x-x,p.y-y)<30);
-if(i>=0){if(i!==sel){sel=i;ui()}const t=P[i];t.goal=null;t.path=null;drg={t,x,y};try{cv.setPointerCapture(e.pointerId)}catch(_){}}
+if(i>=0){if(i!==sel){sel=i;ui()}const t=P[i];t.goal=null;t.path=null;drg={t,x,y};hoverToken=t;try{cv.setPointerCapture(e.pointerId)}catch(_){}}
 else{const o=isGM()&&gm&&(PT[cur]||[]).find(o=>Math.hypot(o.x-x,o.y-y)<30&&canLock(cur,o.to));if(o)toggleLock(cur,o.to);else if(!poke(x,y)){pan={px:e.clientX,py:e.clientY,x:view.ox+VW/view.z/2,y:view.oy+VH/view.z/2};try{cv.setPointerCapture(e.pointerId)}catch(_){}}}cv.focus({preventScroll:true})};
-cv.onpointermove=e=>{if(pan){const k=VW/cv.getBoundingClientRect().width/view.z;cam={x:pan.x-(e.clientX-pan.px)*k,y:pan.y-(e.clientY-pan.py)*k};dirty=true}else if(drg){const[x,y]=wp(e);drg.x=x;drg.y=y}};
+cv.onpointermove=e=>{if(pan){hoverToken=null;cv.style.cursor='grabbing';const k=VW/cv.getBoundingClientRect().width/view.z;cam={x:pan.x-(e.clientX-pan.px)*k,y:pan.y-(e.clientY-pan.py)*k};dirty=true}else if(drg){const[x,y]=wp(e);drg.x=x;drg.y=y;hoverToken=drg.t;cv.style.cursor='grabbing'}else if(USER.role&&view){const[x,y]=wp(e);hoverToken=(sel>=0&&P[sel]&&tokVis(P[sel])&&Math.hypot(P[sel].x-x,P[sel].y-y)<30)?P[sel]:[...P].reverse().find(p=>tokVis(p)&&Math.hypot(p.x-x,p.y-y)<30)||null;cv.style.cursor=hoverToken?(canControl(hoverToken)?'grab':'pointer'):''}};
+cv.onpointerleave=()=>{hoverToken=null;cv.style.cursor=''};
 const okAt=(x,y)=>x>18&&x<WW-18&&y>18&&y<HH-18&&!inside(x,y);
 cv.onpointerup=()=>{pan=null;if(!drg)return;const d=drg;drg=null;const[tx,ty]=snap(d.x,d.y);if(Math.hypot(tx-d.t.x,ty-d.t.y)>6&&okAt(tx,ty)){const w=findPath(d.t,tx,ty);if(w){d.t.goal=w.shift();d.t.path=w;markLocalMove(d.t)}}else if(Math.hypot(tx-d.t.x,ty-d.t.y)<=6){const o=(PT[cur]||[]).find(o=>Math.hypot(o.x-d.t.x,o.y-d.t.y)<45);if(o)askDoor(d.t,o)}};
 cv.onpointercancel=()=>{pan=null;drg=null};
@@ -595,7 +598,7 @@ function build(id){const s=SP[id];seed=id.length*131+7;const B=mk(W,H),c=B.getCo
  PT[id]=[...(s.pt||[])];if(s.round||s.door!=null)PT[id].push({x:ex,y:ey,to:s.ret[0],tx:s.ret[1],ty:s.ret[2],n:'Saída'});return S}
 function mkGray(B){const G=mk(W,H),x=G.getContext('2d');x.drawImage(B,0,0);const d=x.getImageData(0,0,W,H),a=d.data;for(let i=0;i<a.length;i+=4)a[i]=a[i+1]=a[i+2]=a[i]*.3+a[i+1]*.59+a[i+2]*.11;x.putImageData(d,0,0);return G}
 function ensure(id){if(SC[id])return;const S=SC[id]=build(id),s=SP[id];S.gray=mkGray(S.base);S.mem=mk(W,H);S.m=S.mem.getContext('2d');const sv=segs;segs=S.segs;S.lit=(s.l||[]).map(([x,y,q,c])=>({x,y,r:q,c,p:los(x,y,q,240)}));segs=sv}
-function setScene(id,t){cam=null;pan=null;ensure(id);const S=SC[id];cur=id;base=S.base;segs=S.segs;solids=S.solids;lit=S.lit;gray=S.gray;mem=S.mem;m=S.m;SB=S.bound;WW=S.w||W;HH=S.h||H;if(zm<minZ())zm=minZ();far=zm<=minZ()+.02;P=ALL.filter(a=>a.sc===id);sel=P.length?(t&&P.includes(t)?P.indexOf(t):0):-1;if(id!=='v')for(const q of P){let n=0;while(n<60&&inside(q.x,q.y)){q.x+=(800-q.x)*.06;q.y+=(560-q.y)*.06;n++}}dirty=true;syncMus();sndScene()}
+function setScene(id,t){cam=null;pan=null;hoverToken=null;ensure(id);const S=SC[id];cur=id;base=S.base;segs=S.segs;solids=S.solids;lit=S.lit;gray=S.gray;mem=S.mem;m=S.m;SB=S.bound;WW=S.w||W;HH=S.h||H;if(zm<minZ())zm=minZ();far=zm<=minZ()+.02;P=ALL.filter(a=>a.sc===id);sel=P.length?(t&&P.includes(t)?P.indexOf(t):0):-1;if(id!=='v')for(const q of P){let n=0;while(n<60&&inside(q.x,q.y)){q.x+=(800-q.x)*.06;q.y+=(560-q.y)*.06;n++}}dirty=true;syncMus();sndScene()}
 function nearFree(t){const ok=(x,y)=>x>18&&x<WW-18&&y>18&&y<HH-18&&!inside(x,y)&&!P.some(o=>o!==t&&Math.hypot(o.x-x,o.y-y)<40);if(ok(t.x,t.y))return false;for(let q=8;q<900;q+=8){const n=Math.max(8,q/5|0);for(let k=0;k<n;k++){const a=k/n*TAU,x=t.x+Math.cos(a)*q,y=t.y+Math.sin(a)*q;if(ok(x,y)){t.x=x;t.y=y;t.goal=null;dirty=true;return true}}}return false}
 function enter(t,to,x,y){t.sc=to;t.x=x;t.y=y;t.goal=null;t.path=null;t.cool=1;markLocalMove(t);if(t===P[sel]||t.owner===USER.name){setScene(to,t);nearFree(t);ui()}else{P=ALL.filter(a=>a.sc===cur);if(sel>=P.length)sel=P.length-1;ui()}syncTokenPatch(t,{scene:t.sc,x:t.x,y:t.y})}
 function door(p){let n=0;for(const o of PT[cur]||[]){const d=Math.hypot(p.x-o.x,p.y-o.y);if(d<45)n=1;if(d<22&&!p.cool){askDoor(p,o);return}}if(!n)p.cool=0}
