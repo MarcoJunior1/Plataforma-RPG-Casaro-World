@@ -82,3 +82,8 @@ canvas#c{display:block;position:fixed;inset:0;width:100vw;height:100vh;height:10
 .poi-row{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px dashed color-mix(in srgb,var(--ink) 20%,transparent);font-size:.88rem}
 .poi-row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .poi-row button{padding:2px 8px;font-size:.8rem}
+.gm-gate{padding:6px 10px;border-radius:8px;font-size:.88rem;border:1px solid transparent}
+.gm-gate.online{background:rgba(79,154,68,.16);border-color:#4f9a44;color:#8ae07e}
+.gm-gate.offline{background:rgba(192,57,43,.16);border-color:#c0392b;color:#f3a39a}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]) .gm-gate.online{color:#21581c}:root:not([data-theme=dark]) .gm-gate.offline{color:#8c1d14}}
+#gm-offline-lock{position:fixed;inset:0;z-index:28;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,10,16,.84);backdrop-filter:blur(4px)}

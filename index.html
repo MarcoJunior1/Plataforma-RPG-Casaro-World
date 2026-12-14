@@ -20,15 +20,16 @@
       <div class="login-grid">
         <section class="login-box" aria-label="Acesso dos Jogadores">
           <h2>🛡️ Jogadores</h2>
+          <div id="gm-gate-status" class="gm-gate offline">🟡 Verificando se o Mestre está online...</div>
           <p style="margin:0;font-size:.92rem;opacity:.82">Selecione seu nome para entrar (sem senha):</p>
           <div class="player-btns" id="player-list">
-            <button type="button" data-player="Breno">Breno</button>
-            <button type="button" data-player="Antônio">Antônio</button>
-            <button type="button" data-player="Arthur">Arthur</button>
-            <button type="button" data-player="Kauã">Kauã</button>
-            <button type="button" data-player="Beto">Beto</button>
+            <button type="button" data-player="Breno" disabled>Breno</button>
+            <button type="button" data-player="Antônio" disabled>Antônio</button>
+            <button type="button" data-player="Arthur" disabled>Arthur</button>
+            <button type="button" data-player="Kauã" disabled>Kauã</button>
+            <button type="button" data-player="Beto" disabled>Beto</button>
           </div>
-          <p style="margin:auto 0 0;font-size:.85rem;opacity:.75">Cada jogador pode criar e mover apenas o próprio token e vê somente sua visão e rolagens públicas.</p>
+          <p style="margin:auto 0 0;font-size:.85rem;opacity:.75">Os jogadores só podem acessar e jogar enquanto o Mestre estiver conectado.</p>
         </section>
         <section class="login-box" aria-label="Acesso do Mestre">
           <h2>🎭 Mestre</h2>
@@ -71,6 +72,17 @@
       <div class="bar" style="justify-content:flex-end;margin-top:12px;margin-bottom:0">
         <button type="button" id="ct-skip">Observar antes</button>
         <button type="button" id="ct-submit">Criar meu token</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gm-offline-lock" role="dialog" aria-modal="true" hidden>
+    <div class="create-card" style="text-align:center">
+      <h2>🔒 Mesa aguardando o Mestre</h2>
+      <p>Os jogadores só podem acessar a plataforma enquanto o <strong>Mestre</strong> estiver online.</p>
+      <p style="font-size:.88rem;opacity:.78">Assim que o Mestre entrar novamente, a mesa será liberada automaticamente.</p>
+      <div class="bar" style="justify-content:center;margin-bottom:0">
+        <button type="button" id="gm-wait-logout">Voltar para o Login</button>
       </div>
     </div>
   </div>

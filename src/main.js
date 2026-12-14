@@ -25,7 +25,8 @@ let poiAddMode = false, selectedSheetId = DEFAULT_NPC_SHEETS[0].id, schemaWarned
 const PINGS = [];
 const TRK = {};
 let tracksLoading = false;
-let supa = null, supaChannel = null, syncReady = false, seenRolls = new Set();
+let supa = null, supaChannel = null, lobbyChannel = null, syncReady = false, seenRolls = new Set();
+let gmOnline = false, lobbyChecked = false, gmDropTimer = null, lobbyWaiters = [];
 const localMoveGuard = new Map();
 
 const VS=2.8,HS=[[1009,1185,810,540,-0.08,'taverna','#7d4a30'],[2316,1056,420,390,0.12,'posto','#8a6a3c'],[1186,2086,450,330,0.2,'ferraria','#66543a'],[1686,2380,450,330,-0.2,'padaria','#80503a'],[2416,1937,450,330,0.2,'curandeira','#5d5a48'],[329,1344,450,330,-0.12,'miras','#86663a'],[666,2015,490,350,0.05,'tome','#6d4634'],[3695,1120,450,330,-0.2,'pescador','#75603c'],[3723,1819,450,330,0.18,'tecelao','#7a4632'],[2450,602,450,330,-0.14,'anciao','#6b5a3e'],[3630,2408,780,450,0.12,'serraria','#54452f'],[4225,2478,420,310,0.14,'deposito','#6a5334'],[1232,2688,450,330,-0.05,'capela','#6f6a5c'],[4200,1232,420,310,0.05,'estabulo','#7a5a34']];const W=1600,H=1100,TAU=Math.PI*2;let WW=W,HH=H,far=false;const inHouse=(x,y,p=0)=>[...HS,[4172,392,560,400]].some(([a,c,w,h])=>Math.abs(x*VS-a)<w/2+p&&Math.abs(y*VS-c)<h/2+p);let SB=null,cur='v',ALL=[],PT={},SC={};
@@ -213,7 +214,7 @@ const MT=32;let drg=null,hoverToken=null,hoverPoi=null;
 const wp=e=>{const k=cv.getBoundingClientRect();return[(e.clientX-k.left)/k.width*VW/view.z+view.ox,(e.clientY-k.top)/k.height*VH/view.z+view.oy]};
 const tokVis=p=>!(p.only&&!isGM()&&(!P[sel]||P[sel].n!==p.only))&&(p===P[sel]||gm||!tableState.fog_enabled||ctxSees(p.x,p.y));
 const poiVis=q=>q.sc===cur&&(isGM()||(!q.hidden&&(!tableState.fog_enabled||gm||ctxSees(q.x,q.y))));
-cv.onpointerdown=e=>{if(e.button>0||!USER.role)return;const[x,y]=wp(e);
+cv.onpointerdown=e=>{if(e.button>0||!USER.role||!$('gm-offline-lock').hidden)return;const[x,y]=wp(e);
 if(isGM()&&poiAddMode){
   poiAddMode=false;$('poi-add-mode').setAttribute('aria-pressed','false');cv.style.cursor='';
   const title=prompt('Nome curto do ponto (?):','Ponto de Interesse');
@@ -295,9 +296,10 @@ document.querySelectorAll('#dd button').forEach(b=>b.onclick=()=>rollDice(+b.dat
 $('dpub').onclick=()=>{$('dpub').setAttribute('aria-pressed','true');$('dsec').setAttribute('aria-pressed','false')};
 $('dsec').onclick=()=>{$('dsec').setAttribute('aria-pressed','true');$('dpub').setAttribute('aria-pressed','false')};
 const keys={};const K={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]};
-addEventListener('keydown',e=>{if(!USER.role||/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(K[k]&&P[sel]&&canControl(P[sel])){keys[k]=1;P[sel].goal=null;P[sel].path=null;e.preventDefault()}});
+addEventListener('keydown',e=>{if(!USER.role||!$('gm-offline-lock').hidden||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(K[k]&&P[sel]&&canControl(P[sel])){keys[k]=1;P[sel].goal=null;P[sel].path=null;e.preventDefault()}});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(keys[k]){delete keys[k];if(!Object.keys(keys).length&&P[sel]&&canControl(P[sel]))flushTokenPos(P[sel])}});
 addEventListener('blur',()=>{for(const k in keys)delete keys[k]});
+addEventListener('pagehide',()=>{if(isGM()&&supaChannel){try{supaChannel.untrack()}catch(_){}}});
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches,rnd=(a,b)=>a+Math.random()*(b-a);
 let T=0,gust=0;
 function leaf(g,x,y,a,s,c){const dx=Math.cos(a)*s,dy=Math.sin(a)*s;g.fillStyle=c;g.beginPath();g.moveTo(x-dx,y-dy);g.quadraticCurveTo(x-dy*.8,y+dx*.8,x+dx,y+dy);g.quadraticCurveTo(x+dy*.8,y-dx*.8,x-dx,y-dy);g.fill()}
@@ -352,7 +354,7 @@ if(G[z]===Infinity)return null;
 const pts=[[tx,ty]];for(let i=from[z];i!==a&&z!==a;i=from[i])pts.unshift(pos(i));
 const out=[];let cur0=[t.x,t.y],k=0;while(k<pts.length){let m=pts.length-1;while(m>k&&!line(cur0,pts[m]))m--;cur0=pts[m];out.push(cur0);k=m+1}return out}
 function loop(){const p=(sel>=0&&P[sel])?P[sel]:null;
-if(USER.role&&!dlg.open){
+if(USER.role&&$('gm-offline-lock').hidden&&!dlg.open){
   if(p&&canControl(p)){
     let moved=false;
     for(const k in keys)if(move(p,K[k][0]*4,K[k][1]*4))moved=true;
@@ -1066,9 +1068,79 @@ $('cfg-save').onclick=()=>{
   const u=$('cfg-url').value.trim(),k=$('cfg-key').value.trim();
   if(!u.startsWith('http')||k.length<25){toast('Informe uma Project URL e Anon Key válidas.');return}
   localStorage.setItem('salgueiral_supa_url',u);localStorage.setItem('salgueiral_supa_key',k);
-  resetSupabaseClientCache();supa=null;refreshSupaStatusUI();toast('Configuração salva! Agora escolha seu perfil.');
+  resetSupabaseClientCache();supa=null;refreshSupaStatusUI();initLobbyPresence();toast('Configuração salva! Agora escolha seu perfil.');
 };
-$('cfg-clear').onclick=()=>{localStorage.removeItem('salgueiral_supa_url');localStorage.removeItem('salgueiral_supa_key');$('cfg-url').value='';$('cfg-key').value='';resetSupabaseClientCache();supa=null;refreshSupaStatusUI()};
+$('cfg-clear').onclick=()=>{localStorage.removeItem('salgueiral_supa_url');localStorage.removeItem('salgueiral_supa_key');$('cfg-url').value='';$('cfg-key').value='';resetSupabaseClientCache();supa=null;gmOnline=false;lobbyChecked=true;refreshSupaStatusUI();updateGmGateUI()};
+
+function updateGmGateUI(){
+  const cfg=getSupabaseConfig();
+  const box=$('gm-gate-status');
+  if(box){
+    if(!cfg.ok){box.className='gm-gate offline';box.textContent='⚠️ Configure o Supabase para liberar o acesso.'}
+    else if(!lobbyChecked){box.className='gm-gate offline';box.textContent='🟡 Verificando se o Mestre está online...'}
+    else if(gmOnline){box.className='gm-gate online';box.textContent='🟢 Mestre online — escolha seu nome para entrar!'}
+    else{box.className='gm-gate offline';box.textContent='🔴 Mestre offline — acesso liberado somente com o Mestre online.'}
+  }
+  document.querySelectorAll('#player-list button').forEach(b=>{b.disabled=!cfg.ok||!gmOnline});
+  const lock=$('gm-offline-lock');
+  if(!lock)return;
+  if(USER.role==='player'){
+    if(gmOnline){
+      if(gmDropTimer){clearTimeout(gmDropTimer);gmDropTimer=null}
+      lock.hidden=true;
+    }else if(!gmDropTimer&&lock.hidden){
+      gmDropTimer=setTimeout(()=>{
+        gmDropTimer=null;
+        if(USER.role==='player'&&!gmOnline){
+          for(const k in keys)delete keys[k];
+          drg=null;pan=null;
+          lock.hidden=false;
+        }
+      },2500);
+    }
+  }else{
+    if(gmDropTimer){clearTimeout(gmDropTimer);gmDropTimer=null}
+    lock.hidden=true;
+  }
+}
+
+function applyPresenceState(presenceMap){
+  const entries=Object.values(presenceMap||{}).flat().filter(Boolean);
+  gmOnline=entries.some(x=>x.role==='gm');
+  lobbyChecked=true;
+  while(lobbyWaiters.length){const fn=lobbyWaiters.shift();fn()}
+  updateGmGateUI();
+  if(USER.role){
+    const names=[...new Set(entries.map(x=>x.name).filter(Boolean))];
+    setHudStatus('ok',names);
+  }
+}
+
+async function initLobbyPresence(){
+  supa=getSupabaseClient();
+  if(!supa){lobbyChecked=true;gmOnline=false;updateGmGateUI();return}
+  if(lobbyChannel){await supa.removeChannel(lobbyChannel);lobbyChannel=null}
+  lobbyChecked=false;updateGmGateUI();
+  lobbyChannel=supa.channel('salgueiral-vtt',{config:{presence:{key:CLIENT_ID}}});
+  lobbyChannel.on('presence',{event:'sync'},()=>{
+    if(lobbyChannel)applyPresenceState(lobbyChannel.presenceState());
+  });
+  lobbyChannel.subscribe(status=>{
+    if(status==='SUBSCRIBED'){
+      setTimeout(()=>{
+        if(!lobbyChecked&&lobbyChannel)applyPresenceState(lobbyChannel.presenceState());
+      },700);
+    }
+  });
+}
+
+function waitForLobbyCheck(ms=2200){
+  if(lobbyChecked)return Promise.resolve();
+  return new Promise(res=>{
+    const tm=setTimeout(()=>{lobbyChecked=true;updateGmGateUI();res()},ms);
+    lobbyWaiters.push(()=>{clearTimeout(tm);res()});
+  });
+}
 
 function setHudStatus(state,onlineNames=[]){
   const dot=$('hud-dot');dot.className=state==='ok'?'ok':state==='err'?'err':'';
@@ -1166,6 +1238,7 @@ async function initSupabaseAndSync(){
   ui();
   renderIni();
 
+  if(lobbyChannel){await supa.removeChannel(lobbyChannel);lobbyChannel=null}
   if(supaChannel)await supa.removeChannel(supaChannel);
   supaChannel=supa.channel('salgueiral-vtt',{config:{presence:{key:CLIENT_ID}}});
 
@@ -1246,16 +1319,14 @@ async function initSupabaseAndSync(){
   });
 
   supaChannel.on('presence',{event:'sync'},()=>{
-    const st=supaChannel.presenceState();
-    const names=[...new Set(Object.values(st).flat().map(x=>x.name).filter(Boolean))];
-    setHudStatus('ok',names);
+    if(supaChannel)applyPresenceState(supaChannel.presenceState());
   });
 
   supaChannel.subscribe(async status=>{
     if(status==='SUBSCRIBED'){
       syncReady=true;
       await supaChannel.track({name:USER.name,role:USER.role,at:Date.now()});
-      setHudStatus('ok',[USER.name]);
+      applyPresenceState(supaChannel.presenceState());
     }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
       syncReady=false;setHudStatus('err',[]);
     }
@@ -1263,12 +1334,22 @@ async function initSupabaseAndSync(){
 }
 
 async function enterSession(role,name){
+  if(role==='player'){
+    await waitForLobbyCheck();
+    if(!gmOnline){
+      toast('O Mestre está offline. Os jogadores só podem entrar quando o Mestre estiver online.');
+      updateGmGateUI();
+      return;
+    }
+  }
   USER.role=role;USER.name=name;
   gmView=(role==='gm');gm=isGM()&&gmView;
+  if(role==='gm')gmOnline=true;
   sessionStorage.setItem('salgueiral_user',JSON.stringify(USER));
   $('login-screen').hidden=true;
   $('ui').hidden=false;
   $('hud').hidden=false;
+  $('gm-offline-lock').hidden=true;
   setHudStatus('wait',[name]);
   kick();
   await initSupabaseAndSync();
@@ -1280,6 +1361,7 @@ $('player-list').replaceChildren(...PLAYER_PROFILES.map(name=>{
   btn.type='button';
   btn.dataset.player=name;
   btn.textContent=name;
+  btn.disabled=!gmOnline;
   btn.onclick=()=>enterSession('player',name);
   return btn;
 }));
@@ -1291,22 +1373,45 @@ $('gm-form').onsubmit=e=>{
   $('login-err').textContent='';
   enterSession('gm','Mestre');
 };
-$('logout-btn').onclick=async()=>{
+async function logoutSession(){
   sessionStorage.removeItem('salgueiral_user');
-  if(supa&&supaChannel){await supa.removeChannel(supaChannel);supaChannel=null;syncReady=false}
+  if(gmDropTimer){clearTimeout(gmDropTimer);gmDropTimer=null}
+  if(supa&&supaChannel){
+    try{await supaChannel.untrack()}catch(_){}
+    await supa.removeChannel(supaChannel);
+    supaChannel=null;syncReady=false;
+  }
   USER.role=null;USER.name='';gm=false;gmView=false;poiAddMode=false;
-  $('ui').hidden=true;$('hud').hidden=true;$('create-modal').hidden=true;$('ini').hidden=true;$('pf').hidden=true;
+  $('ui').hidden=true;$('hud').hidden=true;$('create-modal').hidden=true;$('ini').hidden=true;$('pf').hidden=true;$('gm-offline-lock').hidden=true;
   $('gm-pass').value='';$('login-err').textContent='';
   $('login-screen').hidden=false;
-};
+  initLobbyPresence();
+}
+$('logout-btn').onclick=logoutSession;
+$('gm-wait-logout').onclick=logoutSession;
 
 refreshSupaStatusUI();
-try{
-  const saved=JSON.parse(sessionStorage.getItem('salgueiral_user'));
-  if(saved&&saved.role&&(saved.role==='gm'||PLAYER_PROFILES.includes(saved.name))){
-    enterSession(saved.role,saved.name);
-  }
-}catch(e){}
+(async()=>{
+  let restored=false;
+  try{
+    const saved=JSON.parse(sessionStorage.getItem('salgueiral_user'));
+    if(saved&&saved.role==='gm'){
+      restored=true;
+      await enterSession('gm','Mestre');
+    }else if(saved&&saved.role==='player'&&PLAYER_PROFILES.includes(saved.name)){
+      await initLobbyPresence();
+      await waitForLobbyCheck();
+      if(gmOnline){
+        restored=true;
+        await enterSession('player',saved.name);
+      }else{
+        sessionStorage.removeItem('salgueiral_user');
+        toast('O Mestre está offline. Aguarde o Mestre entrar para acessar a mesa.');
+      }
+    }
+  }catch(e){}
+  if(!restored&&!USER.role)initLobbyPresence();
+})();
 
 document.fonts.ready.then(()=>dirty=true);loop();
 
