@@ -1006,9 +1006,15 @@ async function enterSession(role,name){
   ui();
 }
 
-document.querySelectorAll('#player-list button').forEach(btn=>{
-  btn.onclick=()=>enterSession('player',btn.dataset.player);
-});
+$('player-list').replaceChildren(...PLAYER_PROFILES.map(name=>{
+  const btn=document.createElement('button');
+  btn.type='button';
+  btn.dataset.player=name;
+  btn.textContent=name;
+  btn.onclick=()=>enterSession('player',name);
+  return btn;
+}));
+$('own').replaceChildren(new Option('Mestre / NPC',''),...PLAYER_PROFILES.map(name=>new Option(name,name)));
 $('gm-form').onsubmit=e=>{
   e.preventDefault();
   const pass=$('gm-pass').value;
