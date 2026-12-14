@@ -614,11 +614,11 @@ function mkT(n,sc,x,y,c,k,only,pc,dv,cs,id,owner){
   if(k&&IMG[k])t.img=mkI(IMG[k]);else if(cs)t.img=mkI(cs);
   return t;
 }
-const lobo=(n,x,y)=>[n,'clareira',x,y,'#55524c'],cult=(n,sc,x,y)=>[n,sc,x,y,'#5a2f48'];
-const defs=()=>[['Elowen','v',600,590,'#6b4fa0',0,0,1,1],['Faelar','v',690,600,'#3f7a3a',0,0,1,1],['Aldric','v',620,625,'#9a3328',0,0,1,0],['Lyra','v',700,520,'#2f4858',0,0,1,0],
+const lobo=(n,x,y,k='Lobo')=>[n,'clareira',x,y,'#55524c',k],cult=(n,sc,x,y)=>[n,sc,x,y,'#5a2f48','Cultista'];
+const defs=()=>[['Elowen','v',600,590,'#6b4fa0','Elowen',0,1,1],['Faelar','v',690,600,'#3f7a3a','Faelar',0,1,1],['Aldric','v',620,625,'#9a3328','Aldric',0,1,0],['Lyra','v',700,520,'#2f4858','Lyra',0,1,0],
  ['Pardal','v',790,595,'#a07a2c','Pardal'],['Dona Berta','taverna',700,275,'#b4684a','Berta'],['Capitã Brenna','taverna',360,385,'#3f5f8a','Brenna'],['Gaspar Mourão','serraria',820,620,'#6b4a2a','Gaspar'],['Tomé','tome',720,620,'#6a5a3a','Tomé'],['Lili','tome',630,430,'#c08a6a','Lili'],['Salgueira','santuario',800,470,'#5f8a4a','Salgueira','Faelar'],['Irmão Corvin','porao',800,380,'#2a2a38','Corvin'],
- ['Guarda 1','posto',700,450,'#5a6a7a'],['Guarda 2','posto',620,640,'#5a6a7a'],cult('Cultista 1','moinho',740,760),cult('Cultista 2','moinho',860,760),cult('Cultista 3','porao',640,520),cult('Cultista 4','porao',960,520),cult('Cultista 5','porao',660,700),cult('Cultista 6','porao',940,700),
- lobo('Lobo atroz',800,300),lobo('Lobo 1',600,400),lobo('Lobo 2',1000,400),lobo('Lobo 3',620,620),lobo('Lobo 4',980,620),['Árvore Desperta','porao',500,330,'#3a2a1a',0,'Mestre'],['Dona Mira','miras',820,610,'#8a6a8a'],['Osvaldo','ferraria',800,490,'#7a4a30'],['Cora','padaria',720,590,'#c08a50'],['Ysolde','curandeira',860,540,'#4f7a5a'],['Teodor','anciao',780,540,'#7a7a8a'],['Nando','pescador',800,610,'#4a6a7a'],['Iara','tecelao',700,560,'#a8453a'],['Joca','tecelao',760,580,'#4f6f8a'],['Rudo','serraria',900,500,'#6b4a2a'],['Frei Anselmo','capela',800,500,'#c9c0a0'],['Marta','posto',740,570,'#5a6a7a'],['Bartolo','taverna',880,520,'#9a7a4a'],['Zeca','estabulo',830,560,'#8a6a3a'],['Abel','cemiterio',640,560,'#555a60'],['Esmeralda','sul',830,640,'#5a3a6a'],['Menino das Lanternas','v',520,560,'#d0a050'],
+ ['Guarda 1','posto',700,450,'#5a6a7a','Guarda'],['Guarda 2','posto',620,640,'#5a6a7a','Guarda'],cult('Cultista 1','moinho',740,760),cult('Cultista 2','moinho',860,760),cult('Cultista 3','porao',640,520),cult('Cultista 4','porao',960,520),cult('Cultista 5','porao',660,700),cult('Cultista 6','porao',940,700),
+ lobo('Lobo atroz',800,300,'Lobo atroz'),lobo('Lobo 1',600,400),lobo('Lobo 2',1000,400),lobo('Lobo 3',620,620),lobo('Lobo 4',980,620),['Árvore Desperta','porao',500,330,'#3a2a1a','Árvore Desperta','Mestre'],['Dona Mira','miras',820,610,'#8a6a8a','Dona Mira'],['Osvaldo','ferraria',800,490,'#7a4a30','Osvaldo'],['Cora','padaria',720,590,'#c08a50','Cora'],['Ysolde','curandeira',860,540,'#4f7a5a','Ysolde'],['Teodor','anciao',780,540,'#7a7a8a','Teodor'],['Nando','pescador',800,610,'#4a6a7a','Nando'],['Iara','tecelao',700,560,'#a8453a','Iara'],['Joca','tecelao',760,580,'#4f6f8a','Joca'],['Rudo','serraria',900,500,'#6b4a2a','Rudo'],['Frei Anselmo','capela',800,500,'#c9c0a0','Frei Anselmo'],['Marta','posto',740,570,'#5a6a7a','Marta'],['Bartolo','taverna',880,520,'#9a7a4a','Bartolo'],['Zeca','estabulo',830,560,'#8a6a3a','Zeca'],['Abel','cemiterio',640,560,'#555a60','Abel'],['Esmeralda','sul',830,640,'#5a3a6a','Esmeralda'],['Menino das Lanternas','v',520,560,'#d0a050','Menino das Lanternas'],
  ].map((a,idx)=>{const t=mkT(...a,undefined,'def-'+idx,null);if(t.sc==='v'){t.x*=VS;t.y*=VS}const h=t.n==='Irmão Corvin'?65:t.n==='Árvore Desperta'?59:t.n==='Lobo atroz'?37:/^Lobo/.test(t.n)?11:/^Cultista/.test(t.n)?9:0;if(h){t.hp=t.n==='Lobo atroz'?25:h;t.hm=h}return t});
 
 function tokenToRow(t){return{id:t.id,name:t.n,scene:t.sc,x:Math.round(t.x*100)/100,y:Math.round(t.y*100)/100,color:t.c||'#6b4fa0',avatar_key:t.k||null,custom_image:t.cs||null,owner:t.owner||null,only_visible:t.only||null,is_pc:!!t.pc,darkvision:!!t.dv,torch:!!t.torch,in_initiative:!!t.io,initiative:t.ini!=null?String(t.ini):'',hp:t.hp!=null?t.hp:null,hp_max:t.hm!=null?t.hm:null,conditions:Array.isArray(t.cd)?t.cd:[],updated_at:new Date().toISOString()}}
@@ -900,6 +900,11 @@ async function initSupabaseAndSync(){
       ALL=seedTokens;
     }else{
       ALL=tokRows.map(rowToToken);
+      const defById=new Map(defs().map(d=>[d.id,d]));
+      for(const t of ALL){
+        const d=defById.get(t.id);
+        if(d&&!t.k&&!t.cs&&d.k&&IMG[d.k]){t.k=d.k;t.img=mkI(IMG[t.k]);syncTokenPatch(t,{avatar_key:t.k})}
+      }
     }
   }
 
