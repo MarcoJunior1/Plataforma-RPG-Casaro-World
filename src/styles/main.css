@@ -13,7 +13,7 @@ button:focus-visible,canvas:focus-visible,input:focus-visible,select:focus-visib
 input,select{font:inherit;color:var(--ink);background:var(--btn);border:1.5px solid var(--ink);border-radius:8px;padding:4px 8px;max-width:100%}
 input[type=color]{padding:0;height:30px;width:40px}
 #who button.far{opacity:.55}
-canvas#c{display:block;width:min(100vw,calc(100vh*16/11));width:min(100vw,calc(100dvh*16/11));height:auto;aspect-ratio:16/11;touch-action:none;background:#0a0c12}
+canvas#c{display:block;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-action:none;background:#0b0a08}
 #ui{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);z-index:5;pointer-events:none}
 #ui>*{pointer-events:auto}#tb{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
 #tb button{box-shadow:0 2px 8px #0008}#tb button[aria-expanded=true]{background:var(--ink);color:var(--bg)}
