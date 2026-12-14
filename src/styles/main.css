@@ -53,6 +53,7 @@ canvas#c{display:block;width:min(100vw,calc(100vh*16/11));width:min(100vw,calc(1
 .login-box h2{margin:0;font-weight:400;font-size:1.3rem;border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent);padding-bottom:6px}
 .player-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .player-btns button{padding:10px 12px;font-size:1.05rem}
+.player-btns button:last-child:nth-child(odd){grid-column:1/-1}
 .player-btns button:hover{outline:2px solid #c8781e}
 .login-err{color:#b42820;font-size:.95rem;min-height:1.2em}
 .supa-warn{margin-top:12px;padding:10px 12px;border:1.5px dashed #c8781e;border-radius:10px;background:rgba(200,120,30,.12);font-size:.92rem}
