@@ -12,9 +12,14 @@ create table if not exists public.rpg_state (
   fog_enabled boolean not null default true,
   active_scene text not null default 'v',
   pull_nonce bigint not null default 0,
+  pois jsonb not null default '[]'::jsonb,
+  npc_sheets jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now(),
   updated_by text
 );
+
+alter table public.rpg_state add column if not exists pois jsonb not null default '[]'::jsonb;
+alter table public.rpg_state add column if not exists npc_sheets jsonb not null default '{}'::jsonb;
 
 insert into public.rpg_state (id)
 values ('salgueiral')

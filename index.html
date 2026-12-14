@@ -91,6 +91,7 @@
     <nav id="tb" aria-label="Controles do mapa">
       <button data-p="pw" aria-expanded="false">Personagens</button>
       <button data-p="pt" aria-expanded="false" id="tab-pt">Tokens</button>
+      <button data-p="pf" aria-expanded="false" hidden>Fichas</button>
       <button data-p="pv" aria-expanded="false">Visão</button>
       <button data-p="pr" aria-expanded="false">Dados</button>
       <button data-p="ps" aria-expanded="false">Sons</button>
@@ -147,8 +148,25 @@
           <button id="pull">Puxar jogadores para cá</button>
         </div>
         <div id="locks" hidden><h3>Portas (clique para trancar ou destrancar)</h3><div class="bar" id="lk"></div></div>
+        <div id="pois-box" hidden>
+          <h3>Pontos de Interesse (?) nesta cena</h3>
+          <div class="bar">
+            <button type="button" id="poi-add-mode" aria-pressed="false">+ Colocar ? no mapa</button>
+            <button type="button" id="poi-reset">Restaurar ? padrão</button>
+          </div>
+          <div id="poi-list"></div>
+        </div>
       </div>
       <p>Gire a roda do mouse sobre o mapa para aproximar ou afastar. Segure <strong>Shift + Clique</strong> para enviar um sinal visual no mapa.</p>
+    </section>
+    <section class="pn pn-wide" id="pf" hidden>
+      <h2>Fichas dos NPCs (Só Mestre)</h2>
+      <div class="bar">
+        <select id="npc-sel" aria-label="Selecionar ficha de NPC" style="flex:1;min-width:160px"></select>
+        <button type="button" id="npc-new">+ Nova ficha</button>
+        <button type="button" id="npc-reset">Restaurar</button>
+      </div>
+      <div id="npc-sheet-body"></div>
     </section>
     <section class="pn" id="pr" hidden>
       <h2>Dados</h2>
