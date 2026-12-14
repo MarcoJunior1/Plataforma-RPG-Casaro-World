@@ -18,6 +18,6 @@
 - *(Opcional)* Também é possível colar URL e Anon Key direto no botão **"Configurar Supabase"** na tela de login.
 
 ## 3. Acessos e Permissões
-- **Jogadores (`Breno`, `Antônio`, `Arthur`, `Kauã`):** entram clicando no nome (sem senha), criam **no máximo 1 token**, movem apenas o próprio token e não acessam ferramentas do Mestre.
+- **Jogadores (`Breno`, `Antônio`, `Arthur`, `Kauã`, `Beto`):** entram clicando no nome (sem senha), criam **no máximo 1 token**, movem apenas o próprio token e não acessam ferramentas do Mestre.
 - **Mestre:** entra com a senha `casaroMestre07` e tem controle completo de tokens, portas, cenas, névoa, iniciativa, trilha sonora da mesa e rolagens ocultas.
 - **Rolagem de Dados:** escolha **🌐 Pública (todos veem)** ou **🔒 Oculta (só Mestre vê)** antes de rolar.
