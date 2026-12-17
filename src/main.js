@@ -4,8 +4,8 @@ import { DEFAULT_NPC_SHEETS } from './data/npcSheets.js';
 import { getSupabaseConfig, getSupabaseClient, resetSupabaseClientCache } from './lib/supabase.js';
 
 const GM_PASSWORD = 'casaroMestre07';
-const PLAYER_PROFILES = ['Breno', 'Antônio', 'Arthur', 'Kauã', 'Beto'];
-const PLAYER_COLORS = { Breno: '#3f7a3a', 'Antônio': '#6b4fa0', Arthur: '#9a3328', 'Kauã': '#2f4858', Beto: '#a8682a' };
+const PLAYER_PROFILES = ['Nathanael', 'Daniell', 'Kayo', 'Beto', 'Lemuell', 'Iago', 'Adão'];
+const PLAYER_COLORS = { Nathanael: '#3f7a3a', Daniell: '#6b4fa0', Kayo: '#9a3328', Beto: '#a8682a', Lemuell: '#2f4858', Iago: '#2f7d7a', 'Adão': '#8a3f6b' };
 const CLIENT_ID = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now());
 const USER = { role: null, name: '' };
 const isGM = () => USER.role === 'gm';
